@@ -1,5 +1,80 @@
-// app.js - MindSteady Core Application Logic
 import { GoogleGenerativeAI } from 'https://esm.run/@google/generative-ai';
+
+// Safety Crisis keywords
+export const CRISIS_KEYWORDS = [
+  'suicide', 'end my life', 'kill myself', 'self harm', 'want to die', 
+  'giving up on life', 'ending it all', 'better off dead'
+];
+
+export function checkSafetyGuardrails(text) {
+  const lowercaseText = text.toLowerCase();
+  const triggered = CRISIS_KEYWORDS.some(kw => lowercaseText.includes(kw));
+  if (triggered) {
+    return {
+      safe: false,
+      message: "It sounds like you're going through an incredibly tough time. Please know you are not alone, and there is support available. Please reach out to a trusted adult, family member, or professional crisis counselor immediately. You can contact AASRA at +91-9820466726 or the National Tele-Mental Health Helpline (KIRAN) at 1800-599-0019 (toll-free, 24/7)."
+    };
+  }
+  return { safe: true, message: "" };
+}
+
+export function calculateTimeBudgetFeasibility(studyHrs, sleepHrs, breakHrs) {
+  const total = studyHrs + sleepHrs + breakHrs;
+  if (studyHrs < 0 || sleepHrs < 0 || breakHrs < 0) {
+    return {
+      feasible: false,
+      badge: "Invalid Budget",
+      badgeClass: "badge-high",
+      description: "Hours cannot be negative. Please check your inputs."
+    };
+  }
+  if (total > 24) {
+    return {
+      feasible: false,
+      badge: "Time Paradox",
+      badgeClass: "badge-high",
+      description: `Your budget exceeds 24 hours (${total}h entered). There are only 24 hours in a day!`
+    };
+  }
+  if (sleepHrs < 5) {
+    return {
+      feasible: false,
+      badge: "Critical Burnout Risk",
+      badgeClass: "badge-high",
+      description: `Sleeping only ${sleepHrs} hours is dangerous for cognitive function and memory consolidations. Aim for at least 6-7 hours.`
+    };
+  }
+  if (sleepHrs < 6) {
+    return {
+      feasible: false,
+      badge: "Sub-Optimal Sleep",
+      badgeClass: "badge-medium",
+      description: `5-6 hours of sleep is insufficient for intense study schedules. Your brain needs rest to retain concepts.`
+    };
+  }
+  if (studyHrs > 12) {
+    return {
+      feasible: false,
+      badge: "Unfeasible Study Load",
+      badgeClass: "badge-high",
+      description: `Studying ${studyHrs} hours daily is unsustainable and leads to cognitive fatigue. Try capping active study at 10 hours with frequent breaks.`
+    };
+  }
+  if (studyHrs >= 6 && studyHrs <= 10 && sleepHrs >= 7 && breakHrs >= 2) {
+    return {
+      feasible: true,
+      badge: "Highly Feasible & Healthy",
+      badgeClass: "badge-low",
+      description: "Excellent balance! Adequate sleep, reasonable study blocks, and mental refresh times promote peak exam performance."
+    };
+  }
+  return {
+    feasible: true,
+    badge: "Moderately Feasible",
+    badgeClass: "badge-medium",
+    description: "Reasonable allocation, but check if you can squeeze in slightly more sleep or break times."
+  };
+}
 
 // Application State
 const state = {
@@ -63,6 +138,17 @@ const EXAM_PERSONAS = {
       balance: "Balancing college/work and GATE requires high-yield study blocks. Dedicate 2 hours of deep focus early in the morning before other commitments.",
       calculator: "Get used to the virtual calculator interface early. Simple math mistakes are frustrating but easy to fix with calm practices.",
       general: "GATE is a highly logical test. A clear, well-rested brain performs significantly better than a burnt-out one."
+    }
+  },
+  CET: {
+    name: 'CET (Common Entrance)',
+    stressTriggers: ['State Ranking Stress', 'Speed Solving Cutoffs', 'Syllabus Alignment', 'Admission Seat Scarcity', 'Local College Options'],
+    greeting: "Hello! Working on CET speed strategies or worrying about local state college cutoffs? Let's take a moment together.",
+    keywords: ['cet', 'state rank', 'board', 'local college', 'kcet', 'mhtcet', 'upcet', 'speed test', 'cutoff'],
+    stressAnswers: {
+      mock: "CET exams are heavily speed-based. Accuracy and speed come from pattern recognition. Practice mock tests with a timer, but focus on analyzing your errors afterward.",
+      backlog: "State syllabus boards and CET topics overlap heavily. Strengthen your core textbook fundamentals first, then solve CET past papers to bridge backlogs.",
+      general: "State CET cutoffs can feel highly competitive. Take a deep breath. Focus on your daily revision schedule rather than worrying about the rank lists."
     }
   }
 };
@@ -171,7 +257,7 @@ function initChart() {
 }
 
 // Local Mock Analyzer
-function generateMockAnalysis(text, exam) {
+export function generateMockAnalysis(text, exam) {
   const lowercaseText = text.toLowerCase();
   const triggers = [];
   let score = 30; // Base stress
@@ -208,12 +294,10 @@ function generateMockAnalysis(text, exam) {
     }
   });
   
-  // Ensure we have at least 1-2 triggers
+  // Ensure we have at least 1 trigger
   const examInfo = EXAM_PERSONAS[exam];
   if (triggers.length === 0) {
-    triggers.push(examInfo.stressTriggers[0]);
-    triggers.push(examInfo.stressTriggers[1]);
-    score += 20;
+    triggers.push("Balanced Mindset");
   }
   
   // Cap stress score
@@ -257,6 +341,25 @@ function generateMockAnalysis(text, exam) {
 
 // Invoke Gemini API (Safe wrapper with fallback)
 async function analyzeReflection(text, exam) {
+  const safety = checkSafetyGuardrails(text);
+  if (!safety.safe) {
+    return {
+      burnoutRisk: 'High',
+      riskPercentage: 99,
+      triggers: ['Urgent Support Needed'],
+      analysis: safety.message,
+      mindfulnessPrescription: {
+        focus: 'Crisis Grounding',
+        cycleCount: 4,
+        inhale: 4,
+        hold1: 4,
+        exhale: 4,
+        hold2: 4
+      },
+      chatGreeting: "I am deeply concerned. Please contact AASRA at +91-9820466726 or KIRAN at 1800-599-0019 immediately."
+    };
+  }
+
   if (!state.geminiKey) {
     console.log("No Gemini API key found. Utilizing local empathetic stress-mapping engine.");
     // Simulate delay for realism
@@ -313,6 +416,11 @@ async function analyzeReflection(text, exam) {
 
 // Live Chat API Request
 async function sendChatMessage(userText, exam, journalContext = "") {
+  const safety = checkSafetyGuardrails(userText);
+  if (!safety.safe) {
+    return safety.message;
+  }
+
   // If offline/mock mode
   if (!state.geminiKey) {
     await new Promise(resolve => setTimeout(resolve, 800));
@@ -643,7 +751,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const breathingActionBtn = document.getElementById('breathingActionBtn');
   
   // Initial API Key Display
-  if (state.geminiKey) {
+  if (geminiKeyInput && state.geminiKey) {
     geminiKeyInput.value = state.geminiKey;
   }
   
@@ -651,6 +759,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function applyExamPersona(exam) {
     state.selectedExam = exam;
     const persona = EXAM_PERSONAS[exam];
+    if (!persona) return;
     
     // Clear chat container and add initial greeting
     const container = document.getElementById('chatContainer');
@@ -662,82 +771,93 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   // Listeners
-  examSelector.addEventListener('change', (e) => {
-    applyExamPersona(e.target.value);
-    showToast(`Persona mapped to competitive context: ${EXAM_PERSONAS[e.target.value].name}`);
-  });
+  if (examSelector) {
+    examSelector.addEventListener('change', (e) => {
+      applyExamPersona(e.target.value);
+      showToast(`Persona mapped to competitive context: ${EXAM_PERSONAS[e.target.value].name}`);
+    });
+  }
   
   // Settings Dialog toggle
-  settingsBtn.addEventListener('click', () => {
-    settingsModal.classList.remove('hidden');
-    settingsModal.classList.add('flex');
-  });
+  if (settingsBtn && settingsModal) {
+    settingsBtn.addEventListener('click', () => {
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    });
+  }
   
-  closeSettingsBtn.addEventListener('click', () => {
-    settingsModal.classList.add('hidden');
-    settingsModal.classList.remove('flex');
-  });
+  if (closeSettingsBtn && settingsModal) {
+    closeSettingsBtn.addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    });
+  }
   
-  saveKeyBtn.addEventListener('click', () => {
-    const newKey = geminiKeyInput.value.trim();
-    state.geminiKey = newKey;
-    localStorage.setItem('mindsteady_gemini_key', newKey);
-    settingsModal.classList.add('hidden');
-    settingsModal.classList.remove('flex');
-    if (newKey) {
-      showToast("Gemini 2.5 Flash API Key saved successfully!", "success");
-    } else {
-      showToast("API key removed. Running in offline/fallback mode.");
-    }
-  });
+  if (saveKeyBtn && geminiKeyInput && settingsModal) {
+    saveKeyBtn.addEventListener('click', () => {
+      const newKey = geminiKeyInput.value.trim();
+      state.geminiKey = newKey;
+      localStorage.setItem('mindsteady_gemini_key', newKey);
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+      if (newKey) {
+        showToast("Gemini 2.5 Flash API Key saved successfully!", "success");
+      } else {
+        showToast("API key removed. Running in offline/fallback mode.");
+      }
+    });
+  }
   
   // Analyze Reflection submit
-  analyzeBtn.addEventListener('click', async () => {
-    const text = journalInput.value.trim();
-    if (!text) {
-      showToast("Please express your day or dump some thoughts in the reflection area first.", "warning");
-      return;
-    }
-    
-    state.journalText = text;
-    
-    // UI Visual Loading State
-    analyzeBtn.disabled = true;
-    analyzeBtn.innerHTML = `
-      <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg>
-      Analyzing Stress Patterns...
-    `;
-    
-    // Add shimmer placeholder styles temporarily
-    const shimmers = document.querySelectorAll('.dashboard-card');
-    shimmers.forEach(s => s.classList.add('opacity-60'));
-    
-    const analysisData = await analyzeReflection(text, state.selectedExam);
-    
-    // Clear loading states
-    analyzeBtn.disabled = false;
-    analyzeBtn.innerHTML = `
-      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-      Analyze My Day
-    `;
-    shimmers.forEach(s => s.classList.remove('opacity-60'));
-    
-    updateDashboardUI(analysisData);
-    showToast("Wellness metrics synthesized beautifully!", "success");
-    
-    // Trigger initial chat feedback response automatically
-    if (analysisData.chatGreeting) {
-      setTimeout(() => {
-        appendChatMessage('system', analysisData.chatGreeting);
-      }, 600);
-    }
-  });
+  if (analyzeBtn && journalInput) {
+    analyzeBtn.addEventListener('click', async () => {
+      const text = journalInput.value.trim();
+      if (!text) {
+        showToast("Please express your day or dump some thoughts in the reflection area first.", "warning");
+        return;
+      }
+      
+      state.journalText = text;
+      
+      // UI Visual Loading State
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = `
+        <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        Analyzing Stress Patterns...
+      `;
+      
+      // Add shimmer placeholder styles temporarily
+      const shimmers = document.querySelectorAll('.dashboard-card');
+      shimmers.forEach(s => s.classList.add('opacity-60'));
+      
+      const analysisData = await analyzeReflection(text, state.selectedExam);
+      
+      // Clear loading states
+      analyzeBtn.disabled = false;
+      analyzeBtn.innerHTML = `
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        Analyze My Day
+      `;
+      shimmers.forEach(s => s.classList.remove('opacity-60'));
+      
+      updateDashboardUI(analysisData);
+      showToast("Wellness metrics synthesized beautifully!", "success");
+      
+      // Trigger initial chat feedback response automatically
+      if (analysisData.chatGreeting) {
+        setTimeout(() => {
+          appendChatMessage('system', analysisData.chatGreeting);
+        }, 600);
+      }
+    });
+  }
   
   // Chat controls
   async function triggerChatSend() {
+    if (!chatInput || !sendChatBtn) return;
     const text = chatInput.value.trim();
     if (!text) return;
     
@@ -751,30 +871,63 @@ document.addEventListener('DOMContentLoaded', () => {
     appendChatMessage('system', reply);
   }
   
-  sendChatBtn.addEventListener('click', triggerChatSend);
-  chatInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-      triggerChatSend();
-    }
-  });
+  if (sendChatBtn && chatInput) {
+    sendChatBtn.addEventListener('click', triggerChatSend);
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        triggerChatSend();
+      }
+    });
+  }
   
   // Suggestion chips listeners
-  chatChips.forEach(chip => {
-    chip.addEventListener('click', async () => {
-      const text = chip.textContent.trim();
-      appendChatMessage('user', text);
-      
-      showTypingIndicator();
-      const reply = await sendChatMessage(text, state.selectedExam, state.journalText);
-      removeTypingIndicator();
-      
-      appendChatMessage('system', reply);
+  if (chatChips) {
+    chatChips.forEach(chip => {
+      chip.addEventListener('click', async () => {
+        const text = chip.textContent.trim();
+        appendChatMessage('user', text);
+        
+        showTypingIndicator();
+        const reply = await sendChatMessage(text, state.selectedExam, state.journalText);
+        removeTypingIndicator();
+        
+        appendChatMessage('system', reply);
+      });
     });
-  });
+  }
   
   // Guided breathing controls
-  breathingActionBtn.addEventListener('click', toggleBreathing);
+  if (breathingActionBtn) {
+    breathingActionBtn.addEventListener('click', toggleBreathing);
+  }
   
+  // Time Budget Planner DOM bindings
+  const budgetStudy = document.getElementById('budgetStudyHrs');
+  const budgetSleep = document.getElementById('budgetSleepHrs');
+  const budgetBreak = document.getElementById('budgetBreakHrs');
+  const budgetBadge = document.getElementById('budgetBadge');
+  const budgetDesc = document.getElementById('budgetDescription');
+
+  function updateTimeBudget() {
+    if (!budgetStudy || !budgetSleep || !budgetBreak || !budgetBadge || !budgetDesc) return;
+    const study = parseFloat(budgetStudy.value) || 0;
+    const sleep = parseFloat(budgetSleep.value) || 0;
+    const brk = parseFloat(budgetBreak.value) || 0;
+
+    const res = calculateTimeBudgetFeasibility(study, sleep, brk);
+
+    budgetBadge.textContent = res.badge;
+    budgetBadge.className = `${res.badgeClass} px-3 py-1 text-xs font-bold rounded-full inline-block mb-1.5`;
+    budgetDesc.textContent = res.description;
+  }
+
+  if (budgetStudy && budgetSleep && budgetBreak) {
+    budgetStudy.addEventListener('input', updateTimeBudget);
+    budgetSleep.addEventListener('input', updateTimeBudget);
+    budgetBreak.addEventListener('input', updateTimeBudget);
+    updateTimeBudget(); // Initial call
+  }
+
   // Start with default selection persona load
   applyExamPersona('JEE');
 });
