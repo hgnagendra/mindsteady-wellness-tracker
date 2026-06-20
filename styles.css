@@ -1,0 +1,234 @@
+/* styles.css - MindSteady Calming Themes and Animations */
+
+/* Custom fonts & scrollbar */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --color-primary: #6366f1; /* Indigo 500 */
+  --color-primary-glow: rgba(99, 102, 241, 0.15);
+  --color-teal: #14b8a6; /* Teal 500 */
+  --color-teal-glow: rgba(20, 184, 166, 0.2);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: #0b0f19; /* Extra deep dark slate */
+  color: #f1f5f9;
+}
+
+/* Custom Scrollbar for Chat and Journal */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* Ambient Radial Glows */
+.ambient-glow-1 {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(99, 102, 241, 0) 70%);
+  filter: blur(50px);
+}
+
+.ambient-glow-2 {
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.15) 0%, rgba(20, 184, 166, 0) 70%);
+  filter: blur(50px);
+}
+
+/* Glassmorphism Cards */
+.glass-panel {
+  background: rgba(17, 24, 39, 0.7);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-interactive:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 0 25px rgba(99, 102, 241, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Box Breathing Animation States */
+.breathing-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+}
+
+/* The Core Breathing Circle */
+.breathing-circle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-teal) 0%, #0d9488 100%);
+  box-shadow: 0 0 20px var(--color-teal-glow), 0 0 40px rgba(20, 184, 166, 0.1);
+  transition: all 4000ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+/* Breathing Ring that pulses externally */
+.breathing-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 106px;
+  height: 106px;
+  border-radius: 50%;
+  border: 2px solid rgba(20, 184, 166, 0.3);
+  transition: all 4000ms cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 5;
+}
+
+/* State Modifiers managed by JavaScript */
+.breath-inhale .breathing-circle {
+  transform: scale(1.75);
+  background: radial-gradient(circle, #2dd4bf 0%, var(--color-teal) 100%);
+  box-shadow: 0 0 35px rgba(45, 212, 191, 0.5), 0 0 70px rgba(45, 212, 191, 0.2);
+  transition-duration: 4000ms;
+}
+.breath-inhale .breathing-ring {
+  transform: translate(-50%, -50%) scale(1.9);
+  border-color: rgba(45, 212, 191, 0.6);
+  transition-duration: 4000ms;
+}
+
+.breath-hold-full .breathing-circle {
+  transform: scale(1.75);
+  background: radial-gradient(circle, #38bdf8 0%, #0284c7 100%);
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.6), 0 0 80px rgba(56, 189, 248, 0.3);
+  animation: pulse-hold 2s infinite ease-in-out;
+  transition-duration: 500ms; /* Fast shift to hold */
+}
+.breath-hold-full .breathing-ring {
+  transform: translate(-50%, -50%) scale(1.95);
+  border-color: rgba(56, 189, 248, 0.8);
+  border-style: dashed;
+  animation: rotate-ring 4s linear infinite;
+  transition-duration: 500ms;
+}
+
+.breath-exhale .breathing-circle {
+  transform: scale(1);
+  background: radial-gradient(circle, var(--color-primary) 0%, #4f46e5 100%);
+  box-shadow: 0 0 25px rgba(99, 102, 241, 0.4), 0 0 50px rgba(99, 102, 241, 0.15);
+  transition-duration: 4000ms;
+}
+.breath-exhale .breathing-ring {
+  transform: translate(-50%, -50%) scale(1.1);
+  border-color: rgba(99, 102, 241, 0.4);
+  transition-duration: 4000ms;
+}
+
+.breath-hold-empty .breathing-circle {
+  transform: scale(0.9);
+  background: radial-gradient(circle, #64748b 0%, #475569 100%);
+  box-shadow: 0 0 15px rgba(100, 116, 139, 0.2);
+  transition-duration: 500ms;
+}
+.breath-hold-empty .breathing-ring {
+  transform: translate(-50%, -50%) scale(1);
+  border-color: rgba(100, 116, 139, 0.3);
+  transition-duration: 500ms;
+}
+
+/* Keyframes */
+@keyframes pulse-hold {
+  0%, 100% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.5), 0 0 80px rgba(56, 189, 248, 0.2); }
+  50% { box-shadow: 0 0 55px rgba(56, 189, 248, 0.7), 0 0 100px rgba(56, 189, 248, 0.4); }
+}
+
+@keyframes rotate-ring {
+  from { transform: translate(-50%, -50%) scale(1.95) rotate(0deg); }
+  to { transform: translate(-50%, -50%) scale(1.95) rotate(360deg); }
+}
+
+/* Stress Gauges and Progress animations */
+.gauge-svg {
+  transform: rotate(-90deg);
+}
+
+.gauge-track {
+  stroke: rgba(255, 255, 255, 0.05);
+}
+
+.gauge-fill {
+  stroke-dasharray: 251.2; /* 2 * PI * r (r=40) */
+  stroke-dashoffset: 251.2;
+  transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  stroke-linecap: round;
+}
+
+/* Shimmer placeholder styles for loading state */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 25%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.03) 75%
+  );
+  background-size: 200% 100%;
+  animation: loading-shimmer 1.5s infinite;
+}
+
+@keyframes loading-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Typing indicator for AI Chat */
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #94a3b8;
+  border-radius: 50%;
+  display: inline-block;
+  animation: typing-bounce 1.4s infinite ease-in-out both;
+}
+
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes typing-bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1.0); }
+}
+
+/* Dynamic color badges */
+.badge-low {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge-medium {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.badge-high {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
